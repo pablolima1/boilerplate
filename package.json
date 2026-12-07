@@ -3,12 +3,14 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vp build",
         "dev": "vp dev",
-        "check": "vp check",
-        "check:fix": "vp check --fix",
-        "types:check": "tsc --noEmit",
-        "test": "vp test run"
+        "build": "vp build",
+        "check": "npm run types:check && vp check && vp test run",
+        "fix": "vp check --fix",
+        "lint": "vp lint",
+        "format": "vp fmt",
+        "test": "vp test run",
+        "types:check": "tsc --noEmit"
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.0",

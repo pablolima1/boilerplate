@@ -51,6 +51,7 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+            'resources/js/types/generated.d.ts',
         ],
         options: {
             denyWarnings: true,
@@ -70,6 +71,8 @@ export default defineConfig({
             'CLAUDE.md',
             'boost.json',
             '.github/**',
+            // Gerado por `php artisan typescript:transform`
+            'resources/js/types/generated.d.ts',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

@@ -1,17 +1,9 @@
-export type User = {
-    id: number;
-    name: string;
-    email: string;
-    avatar?: string;
-    email_verified_at: string | null;
-    two_factor_enabled?: boolean;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
-};
+/** Gerado a partir de app/Data/UserData.php (não editar à mão). */
+export type User = App.Data.UserData;
 
 export type Auth = {
-    user: User;
+    /** `null` para visitantes (páginas públicas). */
+    user: User | null;
 };
 
 export type Passkey = {

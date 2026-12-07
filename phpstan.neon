@@ -10,4 +10,5 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    # Nível máximo do Larastan. Não reduzir: corrija o código ou tipe melhor.
+    level: max
