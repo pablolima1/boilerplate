@@ -1,5 +1,41 @@
 declare namespace App {
 namespace Data {
+export type ClienteData = {
+id: number,
+nome: string,
+cpf_cnpj: string,
+telefone: string | null,
+email: string | null,
+cep: string | null,
+logradouro: string | null,
+numero: string | null,
+complemento: string | null,
+bairro: string | null,
+cidade: string | null,
+uf: App.Enums.Uf | null,
+status: App.Enums.ClienteStatus,
+created_at: string,
+};
+export type ClienteFiltrosData = {
+busca: string | null,
+status: App.Enums.ClienteStatus | null,
+ordenar: App.Enums.ClienteOrdenacao,
+direcao: App.Enums.SortDirection,
+};
+export type ClienteFormData = {
+nome: string,
+cpf_cnpj: string,
+telefone: string | null,
+email: string | null,
+cep: string | null,
+logradouro: string | null,
+numero: string | null,
+complemento: string | null,
+bairro: string | null,
+cidade: string | null,
+uf: App.Enums.Uf | null,
+status: App.Enums.ClienteStatus,
+};
 export type UserData = {
 id: number,
 name: string,
@@ -8,6 +44,12 @@ avatar: string | null,
 email_verified_at: string | null,
 created_at: string,
 };
+}
+namespace Enums {
+export type ClienteOrdenacao = 'nome' | 'cidade' | 'created_at';
+export type ClienteStatus = 'ativo' | 'inativo';
+export type SortDirection = 'asc' | 'desc';
+export type Uf = 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
 }
 }
 declare namespace Illuminate {
