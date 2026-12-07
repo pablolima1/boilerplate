@@ -1,6 +1,96 @@
-# Boilerplate
+# CLAUDE.md: regras do projeto
 
-(As regras do projeto serão escritas na etapa de documentação.)
+Estas regras têm prioridade sobre as guidelines genéricas do Laravel Boost (bloco no fim do arquivo).
+
+## Stack e versões
+
+- **Laravel 13** (PHP **8.3**: não use recursos do PHP 8.4+; `config.platform.php` = 8.3.2), Fortify, MySQL.
+- **Inertia 3 + React 19 + TypeScript**, client-side. **Inertia SSR está desativado** e não deve ser ligado.
+- **Tailwind CSS v4 + shadcn/ui** (`resources/js/components/ui`), ícones **lucide-react**, gráficos **recharts** (via `components/ui/chart`).
+- **Wayfinder** para rotas no front: importe de `@/actions/...` ou `@/routes/...`. Nunca escreva URLs à mão.
+- **spatie/laravel-data** para DTOs + **laravel-typescript-transformer** (gera `resources/js/types/generated.d.ts`).
+- Testes: **Pest 4** (PHP) e **Vitest** via `vp test` (TS). Lint/format do front: **Vite+** (oxlint + oxfmt), não ESLint/Prettier.
+- Ambiente: Docker. Rode comandos com `docker compose exec app <comando>` (o host não tem PHP).
+- Produção: **HostGator compartilhada (cPanel)**. Ignore sugestões de Laravel Cloud, Forge, Vapor ou Octane.
+  Veja `docs/DEPLOY-HOSTGATOR.md`.
+
+## O que NÃO usar
+
+- Alpine.js, jQuery, Livewire, Blade para telas (só `app.blade.php`), Bootstrap.
+- Outra biblioteca de componentes além do shadcn/ui (MUI, Chakra, Mantine, Ant etc.). Novo componente shadcn:
+  `npx shadcn@latest add <nome>` e troque `import { cn } from "cn"` por `@/lib/utils`.
+- Inertia SSR, ou qualquer coisa que exija **Node, Redis, Supervisor, websocket ou processo persistente em produção**.
+  Fila, cache e sessão usam o driver `database`, e jobs rodam pelo scheduler (`routes/console.php`).
+- Pacotes novos sem necessidade: prefira o nativo do Laravel/shadcn. Antes de instalar, confirme a compatibilidade
+  com Laravel 13 e PHP 8.3.
+
+## Arquitetura (estrutura padrão do Laravel + Services)
+
+- **Não** crie pastas por domínio/módulo em `app/` (nada de `app/Domain/Clientes`). Use as pastas padrão:
+  `Data`, `Enums`, `Http/Controllers`, `Http/Requests`, `Models`, `Policies`, `Rules`, `Services`, `Support`.
+- **Controllers finos**: Form Request valida → `Gate::authorize()` (Policy) → chama o Service → retorna
+  `Inertia::render()` ou redirect com `Inertia::flash('toast', [...])`. Sem regra de negócio no controller.
+- **Validação sempre em Form Request** (nunca `$request->validate()` no controller). Limpeza de máscaras
+  (CPF, telefone, CEP) em `prepareForValidation()`. O Request expõe `toData()` retornando o DTO.
+- **Services** (`app/Services/<Recurso>Service.php`), injetados no construtor do controller:
+  - recebem DTOs (`Data`) ou tipos primitivos, **nunca `Request`**;
+  - retornam Models, DTOs ou coleções, **nunca** respostas HTTP/Inertia;
+  - operações que alteram **mais de uma tabela** ficam dentro de `DB::transaction()`;
+  - passou de ~300 linhas ou acumulou responsabilidades distintas? Divida (ex.: `ClienteImportacaoService`).
+- **Regra de negócio nunca no controller nem no Model.** Models têm relações, casts e scopes simples.
+- Autorização em **Policies**.
+- Referência completa: recurso `Clientes` (`ClienteController`, `ClienteService`, `ClienteRequest`,
+  `ClienteData`/`ClienteFormData`/`ClienteFiltrosData`, `ClientePolicy`, `pages/clientes/*`).
+
+## Tipagem
+
+- PHP: `declare(strict_types=1)`, tipos de retorno e parâmetros sempre, PHPDoc com generics/array shapes.
+  Larastan roda no nível **max**: corrija o código, não baixe o nível nem adicione `ignoreErrors` sem justificativa.
+- TS: **nunca use `any`** (nem `as any`). Use `unknown` + narrowing quando necessário.
+- Dados que vão do PHP para o React são **DTOs laravel-data** em `app/Data`, e enums com `#[TypeScript]` em `app/Enums`.
+  No front, use os tipos gerados (`App.Data.ClienteData`, `App.Enums.ClienteStatus`). Não redeclare tipos à mão.
+- Após criar ou alterar `Data`/enums: `composer types` e commite `resources/js/types/generated.d.ts` (o CI confere).
+- Listagens paginadas: `Data::collect($paginator, PaginatedDataCollection::class)` e, no front, `Paginated<T>` de `@/types`.
+
+## Convenções Brasil
+
+- Dinheiro: **inteiro em centavos** (PHP `App\Support\Money`, TS `formatMoney`/`MoneyInput`).
+- CPF, CNPJ, telefone e CEP: armazenados **sem máscara** (casts `DocumentoCast`/`DigitsOnlyCast`), validados com
+  `App\Rules\{Cpf,Cnpj,CpfCnpj,Telefone,Cep}` e formatados com `App\Support\*` / `@/lib/formatters`.
+  O CNPJ pode ser **alfanumérico**.
+- Datas: timezone `America/Sao_Paulo`. Para o front, envie ISO 8601 e formate com `formatDate`/`formatDateTime`.
+
+## Front-end, mobile-first
+
+- A maioria dos usuários está no **celular**: todo componente/página novo deve funcionar em **360px de largura**,
+  sem rolagem horizontal. Comece pelo layout mobile e expanda com `sm:`/`md:`/`lg:`.
+- Áreas de toque de **no mínimo 44px** no mobile (os componentes `ui/button`, `ui/input` e `ui/select` já seguem isso).
+- Use o `inputMode` correto (`numeric`, `tel`, `email`, `search`) e os inputs com máscara de `@/components/masked-input`.
+- Reutilize: `PageHeader`, `DataTable` (tabela no desktop, cards no mobile), `EmptyState`, `ConfirmDialog`
+  (Dialog/Drawer), `FormField`, `StatCard`, `PaginationNav`, `MoneyInput`.
+- Formulários: `useForm` do Inertia tipado com o DTO (`useForm<App.Data.XFormData>`), erros por campo com
+  `FormField` e toast (`sonner`) em caso de erro. Sucesso: flash `toast` no backend.
+- Listagens: busca, filtros, ordenação e paginação **no servidor**, com query string preservada (`withQueryString()`).
+- Cores só via variáveis do tema (`bg-primary`, `text-muted-foreground`...). O tema fica em `resources/css/theme.css`.
+
+## Idioma
+
+- **Textos da interface em pt_BR** (labels, mensagens, toasts, validação, e-mails).
+- **Código em inglês** (classes, métodos, variáveis), **exceto nomes de negócio** em português:
+  `Cliente`, `ClienteService::listar()`, `cpf_cnpj`, `endereco`.
+- Commits em **Conventional Commits em português brasileiro**: `feat: adiciona cadastro de produtos`,
+  `fix: corrige cálculo do frete`.
+
+## Antes de concluir qualquer tarefa
+
+1. Toda feature nova vem **com testes Pest** (feature para HTTP/permissões, unit para Services/helpers).
+   Lógica TS pura (`lib/`) com Vitest (`*.test.ts`).
+2. Rode e deixe verde:
+   ```bash
+   docker compose exec app composer check     # Pint, Larastan, Pest
+   docker compose exec app npm run check      # tsc, oxlint, oxfmt, Vitest
+   ```
+   Use `composer fix` / `npm run fix` para corrigir estilo.
 
 ===
 
