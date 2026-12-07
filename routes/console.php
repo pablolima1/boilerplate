@@ -1,8 +1,23 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+|--------------------------------------------------------------------------
+| Agendamentos (HostGator / cPanel)
+|--------------------------------------------------------------------------
+|
+| Na hospedagem compartilhada não há Supervisor nem processos persistentes.
+| Um único cron do cPanel roda `php artisan schedule:run` a cada minuto
+| (veja docs/DEPLOY-HOSTGATOR.md), e o scheduler processa a fila (driver
+| "database") até esvaziá-la, sem ficar rodando indefinidamente.
+|
+*/
+
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->description('Processa a fila (jobs, e-mails em fila)');
+
+// Limpeza semanal de jobs com falha antigos.
+Schedule::command('queue:prune-failed --hours=168')->weekly();

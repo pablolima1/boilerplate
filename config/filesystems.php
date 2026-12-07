@@ -38,9 +38,11 @@ return [
             'report' => false,
         ],
 
+        // STORAGE_PUBLIC_DIRECT=true grava os uploads públicos direto em public/storage,
+        // para hospedagens onde `php artisan storage:link` (symlink) é bloqueado.
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            'root' => env('STORAGE_PUBLIC_DIRECT', false) ? public_path('storage') : storage_path('app/public'),
             'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,

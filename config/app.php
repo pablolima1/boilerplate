@@ -65,6 +65,12 @@ return [
     |
     */
 
+    /*
+    | Proxies confiáveis (Cloudflare ou outro proxy na frente da hospedagem):
+    | "*" para confiar em todos, ou IPs separados por vírgula. Vazio = sem proxy.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'timezone' => env('APP_TIMEZONE', 'America/Sao_Paulo'),
 
     /*

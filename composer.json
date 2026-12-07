@@ -1,11 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "app/boilerplate",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Projeto base Laravel + Inertia + React para sistemas hospedados em cPanel.",
     "keywords": [
         "laravel",
-        "framework"
+        "inertia",
+        "react",
+        "boilerplate"
     ],
     "license": "MIT",
     "require": {
