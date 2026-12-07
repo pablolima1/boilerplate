@@ -1,0 +1,40 @@
+# Ambiente de desenvolvimento local.
+#   docker compose up -d          → sobe app (http://localhost:8090) + MySQL
+#   docker compose exec app bash  → shell com php, composer, node e npm
+services:
+    app:
+        build:
+            context: docker
+        image: boilerplate-dev:latest
+        container_name: boilerplate-app
+        working_dir: /var/www
+        command: composer run dev
+        environment:
+            VITE_IN_DOCKER: '1'
+            SERVER_HOST: 0.0.0.0
+        ports:
+            - '8090:8000'
+            - '5173:5173'
+        volumes:
+            - .:/var/www
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mysql:
+        image: mysql:8.0
+        container_name: boilerplate-mysql
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+            MYSQL_DATABASE: boilerplate
+        ports:
+            - '33070:3306'
+        volumes:
+            - mysql-data:/var/lib/mysql
+        healthcheck:
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-proot']
+            interval: 5s
+            retries: 20
+
+volumes:
+    mysql-data:
