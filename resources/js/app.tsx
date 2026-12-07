@@ -38,3 +38,10 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// PWA: registra o service worker (gerado no build) apenas em produção.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        void navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    });
+}

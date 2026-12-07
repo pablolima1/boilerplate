@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -23,6 +24,30 @@ export default defineConfig({
         tailwindcss(),
         wayfinder({
             formVariants: true,
+        }),
+        // PWA: só gera o service worker (public/sw.js). O manifest vem da rota
+        // /manifest.webmanifest (config/pwa.php). O cache é APENAS de assets
+        // estáticos do build — nunca de HTML nem de respostas do Inertia.
+        VitePWA({
+            outDir: 'public',
+            base: '/',
+            scope: '/',
+            buildBase: '/build/',
+            manifest: false,
+            injectRegister: false,
+            registerType: 'autoUpdate',
+            workbox: {
+                globDirectory: 'public',
+                globPatterns: [
+                    'build/assets/**/*.{js,css,woff,woff2,svg,png,webp,ico}',
+                    'icons/*.png',
+                ],
+                navigateFallback: null,
+                runtimeCaching: [],
+                cleanupOutdatedCaches: true,
+                clientsClaim: true,
+                skipWaiting: true,
+            },
         }),
     ]),
     server: {
