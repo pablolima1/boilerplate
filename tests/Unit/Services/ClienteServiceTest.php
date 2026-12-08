@@ -3,7 +3,6 @@
 use App\Data\ClienteFiltrosData;
 use App\Data\ClienteFormData;
 use App\Enums\ClienteStatus;
-use App\Enums\SortDirection;
 use App\Enums\Uf;
 use App\Models\Cliente;
 use App\Models\User;
@@ -33,7 +32,7 @@ function formData(array $overrides = []): ClienteFormData
 }
 
 beforeEach(function () {
-    $this->service = new ClienteService;
+    $this->service = app(ClienteService::class);
     $this->user = User::factory()->create();
 });
 
@@ -64,56 +63,11 @@ it('exclui um cliente', function () {
     expect(Cliente::query()->count())->toBe(0);
 });
 
-describe('listar', function () {
-    it('retorna somente clientes do usuário', function () {
-        Cliente::factory()->count(2)->for($this->user)->create();
-        Cliente::factory()->count(2)->create();
+it('lista paginando com o tamanho padrão', function () {
+    Cliente::factory()->count(ClienteFiltrosData::POR_PAGINA + 1)->for($this->user)->create();
 
-        expect($this->service->listar($this->user, new ClienteFiltrosData)->total())->toBe(2);
-    });
+    $resultado = $this->service->listar($this->user, new ClienteFiltrosData);
 
-    it('busca por nome, e-mail, documento e telefone', function (string $busca) {
-        Cliente::factory()->for($this->user)->create([
-            'nome' => 'Carla Mendes',
-            'email' => 'carla@exemplo.com.br',
-            'cpf_cnpj' => '52998224725',
-            'telefone' => '21987654321',
-        ]);
-        Cliente::factory()->for($this->user)->create(['nome' => 'Outro', 'email' => 'outro@x.com', 'telefone' => '11911112222']);
-
-        $resultado = $this->service->listar($this->user, new ClienteFiltrosData(busca: $busca));
-
-        expect($resultado->total())->toBe(1)
-            ->and($resultado->items()[0]->nome)->toBe('Carla Mendes');
-    })->with(['mendes', 'carla@', '529.982', '98765-4321']);
-
-    it('filtra por status', function () {
-        Cliente::factory()->count(2)->for($this->user)->ativo()->create();
-        Cliente::factory()->for($this->user)->inativo()->create();
-
-        $resultado = $this->service->listar($this->user, new ClienteFiltrosData(status: ClienteStatus::Inativo));
-
-        expect($resultado->total())->toBe(1);
-    });
-
-    it('ordena pelo campo e direção informados', function () {
-        Cliente::factory()->for($this->user)->create(['nome' => 'Bruno']);
-        Cliente::factory()->for($this->user)->create(['nome' => 'Ana']);
-        Cliente::factory()->for($this->user)->create(['nome' => 'Carlos']);
-
-        $asc = $this->service->listar($this->user, new ClienteFiltrosData);
-        $desc = $this->service->listar($this->user, new ClienteFiltrosData(direcao: SortDirection::Desc));
-
-        expect(collect($asc->items())->pluck('nome')->all())->toBe(['Ana', 'Bruno', 'Carlos'])
-            ->and(collect($desc->items())->pluck('nome')->all())->toBe(['Carlos', 'Bruno', 'Ana']);
-    });
-
-    it('pagina com o tamanho padrão', function () {
-        Cliente::factory()->count(ClienteFiltrosData::POR_PAGINA + 1)->for($this->user)->create();
-
-        $resultado = $this->service->listar($this->user, new ClienteFiltrosData);
-
-        expect($resultado->count())->toBe(ClienteFiltrosData::POR_PAGINA)
-            ->and($resultado->lastPage())->toBe(2);
-    });
+    expect($resultado->count())->toBe(ClienteFiltrosData::POR_PAGINA)
+        ->and($resultado->lastPage())->toBe(2);
 });

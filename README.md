@@ -72,7 +72,7 @@ O GitHub Actions (`.github/workflows/ci.yml`) roda tudo isso, mais o build, em t
 
 ## Arquitetura
 
-Estrutura **padrão do Laravel** (sem pastas por módulo/domínio) com uma camada de **Services**:
+Estrutura **padrão do Laravel** (sem pastas por módulo/domínio) com camadas de **Services** e **Repositories**:
 
 ```
 app/
@@ -82,7 +82,10 @@ app/
     Controllers/  finos: Form Request → Policy → Service → Inertia
     Requests/     toda validação (e limpeza de máscaras) aqui
   Models/  Policies/  Rules/
-  Services/       regras de negócio (um por recurso)
+  Repositories/
+    Contracts/    interfaces (#[Bind] → implementação)
+    Eloquent/     queries e persistência
+  Services/       regras de negócio (um por recurso), usam os repositórios
   Support/        helpers (Documento, Money, Telefone, Cep)
 resources/js/
   pages/<recurso>/   index.tsx, create.tsx, edit.tsx
@@ -140,9 +143,11 @@ rm app/Data/Cliente*.php app/Enums/Cliente*.php \
    app/Http/Controllers/ClienteController.php app/Http/Requests/ClienteRequest.php \
    app/Http/Requests/ListClientesRequest.php app/Models/Cliente.php \
    app/Policies/ClientePolicy.php app/Services/ClienteService.php \
+   app/Repositories/Contracts/ClienteRepositoryInterface.php app/Repositories/Eloquent/ClienteRepository.php \
    database/factories/ClienteFactory.php database/migrations/*_create_clientes_table.php \
    database/seeders/ClienteSeeder.php \
-   tests/Feature/ClienteTest.php tests/Unit/Services/ClienteServiceTest.php
+   tests/Feature/ClienteTest.php tests/Unit/Services/ClienteServiceTest.php \
+   tests/Unit/Repositories/ClienteRepositoryTest.php
 rm -r resources/js/pages/clientes resources/js/components/clientes
 ```
 

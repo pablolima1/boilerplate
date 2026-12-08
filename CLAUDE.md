@@ -24,10 +24,11 @@ Estas regras têm prioridade sobre as guidelines genéricas do Laravel Boost (bl
 - Pacotes novos sem necessidade: prefira o nativo do Laravel/shadcn. Antes de instalar, confirme a compatibilidade
   com Laravel 13 e PHP 8.3.
 
-## Arquitetura (estrutura padrão do Laravel + Services)
+## Arquitetura (estrutura padrão do Laravel + Services + Repositories)
 
 - **Não** crie pastas por domínio/módulo em `app/` (nada de `app/Domain/Clientes`). Use as pastas padrão:
-  `Data`, `Enums`, `Http/Controllers`, `Http/Requests`, `Models`, `Policies`, `Rules`, `Services`, `Support`.
+  `Data`, `Enums`, `Http/Controllers`, `Http/Requests`, `Models`, `Policies`, `Repositories`, `Rules`, `Services`,
+  `Support`.
 - **Controllers finos**: Form Request valida → `Gate::authorize()` (Policy) → chama o Service → retorna
   `Inertia::render()` ou redirect com `Inertia::flash('toast', [...])`. Sem regra de negócio no controller.
 - **Validação sempre em Form Request** (nunca `$request->validate()` no controller). Limpeza de máscaras
@@ -36,10 +37,18 @@ Estas regras têm prioridade sobre as guidelines genéricas do Laravel Boost (bl
   - recebem DTOs (`Data`) ou tipos primitivos, **nunca `Request`**;
   - retornam Models, DTOs ou coleções, **nunca** respostas HTTP/Inertia;
   - operações que alteram **mais de uma tabela** ficam dentro de `DB::transaction()`;
-  - passou de ~300 linhas ou acumulou responsabilidades distintas? Divida (ex.: `ClienteImportacaoService`).
+  - passou de ~300 linhas ou acumulou responsabilidades distintas? Divida (ex.: `ClienteImportacaoService`);
+  - **não acessam o banco diretamente** (nada de `Model::query()`, `->save()`, `DB::table()` no Service): usam o
+    Repository. `DB::transaction()` continua no Service, envolvendo as chamadas aos repositórios.
+- **Repositories** concentram queries e persistência Eloquent, sem regra de negócio:
+  - interface em `app/Repositories/Contracts/<Recurso>RepositoryInterface.php`, com `#[Bind(...)]` apontando
+    para a implementação (sem ServiceProvider de bindings);
+  - implementação em `app/Repositories/Eloquent/<Recurso>Repository.php` (`final`);
+  - o Service injeta a **interface**, nunca a implementação; métodos com nomes em inglês
+    (`paginateByUser`, `createForUser`, `update`, `delete`) e PHPDoc com generics.
 - **Regra de negócio nunca no controller nem no Model.** Models têm relações, casts e scopes simples.
 - Autorização em **Policies**.
-- Referência completa: recurso `Clientes` (`ClienteController`, `ClienteService`, `ClienteRequest`,
+- Referência completa: recurso `Clientes` (`ClienteController`, `ClienteService`, `ClienteRepository`, `ClienteRequest`,
   `ClienteData`/`ClienteFormData`/`ClienteFiltrosData`, `ClientePolicy`, `pages/clientes/*`).
 
 ## Tipagem
@@ -83,7 +92,7 @@ Estas regras têm prioridade sobre as guidelines genéricas do Laravel Boost (bl
 
 ## Antes de concluir qualquer tarefa
 
-1. Toda feature nova vem **com testes Pest** (feature para HTTP/permissões, unit para Services/helpers).
+1. Toda feature nova vem **com testes Pest** (feature para HTTP/permissões, unit para Services/Repositories/helpers).
    Lógica TS pura (`lib/`) com Vitest (`*.test.ts`).
 2. Rode e deixe verde:
    ```bash
